@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Scatter Plot Visualizer</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex: 1;
+            min-height: 600px;
+            gap: 0;
+        }
+        
+        .input-panel {
+            width: 35%;
+            padding: 30px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            overflow-y: auto;
+        }
+        
+        .plot-panel {
+            width: 65%;
+            padding: 30px;
+            background: white;
+            position: relative;
+        }
+        
+        .input-section {
+            margin-bottom: 25px;
+        }
+        
+        .input-section h3 {
+            font-size: 1.1em;
+            margin-bottom: 12px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-section label {
+            display: block;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 12px;
+            font-size: 0.85em;
+            color: #1565c0;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 280px;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-plot {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-plot:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-plot:active {
+            transform: translateY(0);
+        }
+        
+        .btn-sample {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+        
+        .btn-sample:hover {
+            background: #e8e8e8;
+            border-color: #bbb;
+        }
+        
+        .btn-clear {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+        
+        .btn-clear:hover {
+            background: #ffe69c;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            text-align: center;
+            margin-top: 12px;
+            display: none;
+        }
+        
+        .status.success {
+            display: block;
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            display: block;
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        #plot {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .csv-format {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+            color: #333;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 1200px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .input-panel {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .plot-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 3D Scatter Plot Visualizer</h1>
+            <p>Paste your CSV data below to create an interactive 3D visualization</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-panel">
+                <div class="input-section">
+                    <h3>📋 CSV Data Input</h3>
+                    <div class="info-box">
+                        ℹ️ Paste CSV data with at least 3 numeric columns. Supports semicolon (;) or comma (,) as delimiter, and both comma (,) and dot (.) as decimal separators.
+                    </div>
+                    <label>CSV Data (first 3 columns will be used as X, Y, Z):</label>
+                    <textarea id="csvInput" placeholder="Paste your CSV data here...
+Example:
+Column1;Column2;Column3
+100;200;8,5
+150;250;8,7
+200;300;8,6"></textarea>
+                    <div class="csv-format">
+                        <strong>Format examples:</strong><br/>
+                        • Semicolon delimiter: col1;col2;col3<br/>
+                        • Comma delimiter: col1,col2,col3<br/>
+                        • Comma decimal: 8,5 or 8.5<br/>
+                        • Header row: Optional
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-plot" onclick="plotData()">📈 Plot Data</button>
+                    <button class="btn-sample" onclick="loadSampleData()">📌 Sample</button>
+                    <button class="btn-clear" onclick="clearData()">🗑️ Clear</button>
+                </div>
+                
+                <div class="status" id="status"></div>
+                
+                <div class="input-section">
+                    <h3>⚙️ Options</h3>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                        <div style="flex:1;min-width:160px;">
+                            <label for="xColumn">X column</label>
+                            <select id="xColumn" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd"></select>
+                        </div>
+                        <div style="width:140px;">
+                            <label for="xScale">X scale</label>
+                            <select id="xScale" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd">
+                                <option value="linear">Linear</option>
+                                <option value="log">Log</option>
+                                <option value="percent">Percent</option>
+                                <option value="category">Category (text)</option>
+                            </select>
+                        </div>
+                        <div style="flex:1;min-width:160px;">
+                            <label for="yColumn">Y column</label>
+                            <select id="yColumn" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd"></select>
+                        </div>
+                        <div style="width:140px;">
+                            <label for="yScale">Y scale</label>
+                            <select id="yScale" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd">
+                                <option value="linear">Linear</option>
+                                <option value="log">Log</option>
+                                <option value="percent">Percent</option>
+                                <option value="category">Category (text)</option>
+                            </select>
+                        </div>
+                        <div style="flex:1;min-width:160px;">
+                            <label for="zColumn">Z column</label>
+                            <select id="zColumn" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd"></select>
+                        </div>
+                        <div style="width:140px;">
+                            <label for="zScale">Z scale</label>
+                            <select id="zScale" style="width:100%;padding:6px;border-radius:4px;border:1px solid #ddd">
+                                <option value="linear">Linear</option>
+                                <option value="log">Log</option>
+                                <option value="percent">Percent</option>
+                                <option value="category">Category (text)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label>
+                        <input type="checkbox" id="showGrid" checked> Show Grid
+                    </label>
+                    <label>
+                        <input type="checkbox" id="showLegend" checked> Show Legend
+                    </label>
+                    <label>
+                        Opacity:
+                        <input type="range" id="opacity" min="0.1" max="1" step="0.1" value="0.8" style="width: 100%;">
+                    </label>
+                </div>
+            </div>
+            
+            <div class="plot-panel">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Creating your 3D plot...</p>
+                </div>
+                <div id="plot"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + type;
+            if (type === 'success') {
+                setTimeout(() => { status.style.display = 'none'; }, 3000);
+            }
+        }
+        
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n').filter(line => line.trim());
+            if (lines.length < 1) {
+                throw new Error('CSV must have at least 1 row');
+            }
+
+            // Detect delimiter by checking first non-empty line
+            let firstLineIndex = 0;
+            while (firstLineIndex < lines.length && !lines[firstLineIndex].trim()) firstLineIndex++;
+            const firstLine = lines[firstLineIndex] || lines[0];
+            const delimiter = firstLine.includes(';') ? ';' : ',';
+
+            const allRows = lines.map(line => line.split(delimiter).map(cell => cell.trim()));
+
+            // Detect header: if first row contains any non-numeric values treat as header
+            const firstRowVals = allRows[0].map(v => parseFloat(v.replace(',', '.')));
+            let startIndex = 0;
+            let headers = null;
+            if (firstRowVals.some(v => isNaN(v))) {
+                headers = allRows[0].map(h => h || 'col');
+                startIndex = 1;
+            }
+
+            // If no header, create generic headers
+            if (!headers) {
+                const maxCols = Math.max(...allRows.map(r => r.length));
+                headers = Array.from({length: maxCols}, (_,i) => 'col' + (i+1));
+            }
+
+            // Build columns as raw strings and parsed numeric values
+            const cols = headers.map(() => ({raw: [], num: []}));
+            for (let i = startIndex; i < allRows.length; i++) {
+                const row = allRows[i];
+                for (let c = 0; c < headers.length; c++) {
+                    const cell = (row[c] === undefined) ? '' : row[c];
+                    cols[c].raw.push(cell);
+                    const n = parseFloat(String(cell).replace('%','').replace(',', '.'));
+                    cols[c].num.push(isNaN(n) ? null : n);
+                }
+            }
+
+            // Trim columns to equal length
+            const length = cols[0].raw.length;
+            cols.forEach(col => { col.raw = col.raw.slice(0, length); col.num = col.num.slice(0, length); });
+
+            return {
+                headers: headers,
+                columns: cols,
+                rows: length
+            };
+        }
+        
+        function populateSelectors(parsed) {
+            const hdr = parsed.headers;
+            const selIds = ['xColumn','yColumn','zColumn'];
+            selIds.forEach(id => {
+                const sel = document.getElementById(id);
+                const cur = sel.value;
+                sel.innerHTML = '';
+                hdr.forEach(h => {
+                    const opt = document.createElement('option'); opt.value = h; opt.text = h; sel.appendChild(opt);
+                });
+                if (hdr.includes(cur)) sel.value = cur;
+            });
+        }
+
+        function transformAxis(columnObj, scale) {
+            // columnObj: {raw:[], num:[]}
+            if (scale === 'percent') {
+                // detect percent strings or decimal fractions
+                return columnObj.raw.map(v => {
+                    if (String(v).includes('%')) return parseFloat(String(v).replace('%','').replace(',','.'));
+                    const n = parseFloat(String(v).replace(',','.'));
+                    if (isNaN(n)) return null;
+                    // if between 0 and 1 treat as percent fraction -> multiply by 100
+                    if (n > 0 && n <= 1) return n * 100;
+                    return n;
+                });
+            } else if (scale === 'category') {
+                // map unique categories to integers
+                const vals = columnObj.raw.slice();
+                const mapping = {};
+                let idx = 0;
+                const result = vals.map(v => {
+                    const key = String(v === null || v === undefined ? '' : v);
+                    if (!(key in mapping)) { mapping[key] = idx++; }
+                    return mapping[key];
+                });
+                return {values: result, mapping: mapping};
+            } else {
+                // linear or log use numeric parsed values; if raw has percent sign handle
+                return columnObj.raw.map(v => {
+                    if (String(v).includes('%')) return parseFloat(String(v).replace('%','').replace(',','.'));
+                    const n = parseFloat(String(v).replace(',','.'));
+                    return isNaN(n) ? null : n;
+                });
+            }
+        }
+
+        function plotData() {
+            const csvText = document.getElementById('csvInput').value;
+            if (!csvText.trim()) {
+                showStatus('❌ Please paste CSV data first', 'error');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('plot').innerHTML = '';
+            setTimeout(() => {
+                try {
+                    const parsed = parseCSV(csvText);
+                    if (!document.getElementById('xColumn').options.length) populateSelectors(parsed);
+
+                    populateSelectors(parsed);
+
+                    const headers = parsed.headers;
+                    const cols = parsed.columns;
+
+                    const xName = document.getElementById('xColumn').value || headers[0];
+                    const yName = document.getElementById('yColumn').value || headers[1] || headers[0];
+                    const zName = document.getElementById('zColumn').value || headers[2] || headers[0];
+
+                    const xIdx = headers.indexOf(xName);
+                    const yIdx = headers.indexOf(yName);
+                    const zIdx = headers.indexOf(zName);
+
+                    const xScale = document.getElementById('xScale').value;
+                    const yScale = document.getElementById('yScale').value;
+                    const zScale = document.getElementById('zScale').value;
+
+                    const xTrans = transformAxis(cols[xIdx], xScale);
+                    const yTrans = transformAxis(cols[yIdx], yScale);
+                    const zTrans = transformAxis(cols[zIdx], zScale);
+
+                    // handle category mappings
+                    let xVals, yVals, zVals;
+                    const scene = { xaxis: { title: xName }, yaxis: { title: yName }, zaxis: { title: zName } };
+
+                    if (xScale === 'category') { xVals = xTrans.values; scene.xaxis.tickvals = Object.values(xTrans.mapping); scene.xaxis.ticktext = Object.keys(xTrans.mapping); }
+                    else { xVals = xTrans; }
+
+                    if (yScale === 'category') { yVals = yTrans.values; scene.yaxis.tickvals = Object.values(yTrans.mapping); scene.yaxis.ticktext = Object.keys(yTrans.mapping); }
+                    else { yVals = yTrans; }
+
+                    if (zScale === 'category') { zVals = zTrans.values; scene.zaxis.tickvals = Object.values(zTrans.mapping); scene.zaxis.ticktext = Object.keys(zTrans.mapping); }
+                    else { zVals = zTrans; }
+
+                    // build arrays filtering nulls and keeping consistent length
+                    const pts = parsed.rows;
+                    const xArr = [], yArr = [], zArr = [], colorArr = [];
+                    for (let i = 0; i < pts; i++) {
+                        const xv = (Array.isArray(xVals) ? xVals[i] : null);
+                        const yv = (Array.isArray(yVals) ? yVals[i] : null);
+                        const zv = (Array.isArray(zVals) ? zVals[i] : null);
+                        if (xv === null || yv === null || zv === null) continue;
+                        xArr.push(xv); yArr.push(yv); zArr.push(zv); colorArr.push(zv);
+                    }
+
+                    if (xArr.length === 0) throw new Error('No valid numeric data found for the selected columns/scales');
+
+                    const trace = {
+                        x: xArr,
+                        y: yArr,
+                        z: zArr,
+                        mode: 'markers',
+                        marker: {
+                            size: 5,
+                            color: colorArr,
+                            colorscale: 'Viridis',
+                            showscale: true,
+                            opacity: parseFloat(document.getElementById('opacity').value)
+                        },
+                        type: 'scatter3d'
+                    };
+
+                    const layout = {
+                        title: `3D Scatter Plot (${xArr.length} points)`,
+                        scene: scene,
+                        showlegend: document.getElementById('showLegend').checked,
+                        margin: { l: 0, r: 0, b: 0, t: 40 },
+                        paper_bgcolor: 'white',
+                        plot_bgcolor: 'white'
+                    };
+
+                    Plotly.newPlot('plot', [trace], layout, { responsive: true });
+                    showStatus(`✅ Plot created successfully! ${xArr.length} points plotted.`, 'success');
+                } catch (e) {
+                    showStatus(`❌ Error: ${e.message}`, 'error');
+                } finally {
+                    document.getElementById('loading').classList.remove('active');
+                }
+            }, 100);
+        }
+        
+        function loadSampleData() {
+            const sample = `Dobr_61;dru_prijat_1+2;Ocena_odnos
+1400726;925288;8,6
+93426;70667;8,4
+219925;136833;8,6
+69002;42434;8,2
+179805;127598;8,7
+34367;23313;8,8
+45379;33860;8,4
+75243;52485;8,7
+385481;233973;8,6
+144973;100313;8,7
+20377;14116;8,3
+79325;56052;8,4
+53423;33644;8,6`;
+            document.getElementById('csvInput').value = sample;
+            showStatus('Sample data loaded!', 'success');
+        }
+        
+        function clearData() {
+            document.getElementById('csvInput').value = '';
+            document.getElementById('plot').innerHTML = '';
+            document.getElementById('status').style.display = 'none';
+            showStatus('Data cleared', 'success');
+        }
+        
+        // Update plot when opacity changes
+        document.getElementById('opacity').addEventListener('change', function() {
+            const csvText = document.getElementById('csvInput').value;
+            if (csvText.trim()) {
+                const plot = document.getElementById('plot');
+                if (plot.data && plot.data.length > 0) {
+                    plotData();
+                }
+            }
+        });
+        
+        // Load sample data on page load
+        window.addEventListener('load', function() {
+            loadSampleData();
+            plotData();
+        });
+    </script>
+</body>
+</html>
